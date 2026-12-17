@@ -3,7 +3,7 @@
 A cozy, whimsical pixel-art promotional website for the indie adventure game **Sprouts and Lands** by **Mosslight Studio**.
 
 ## Live Website
-- **Hosted Website:** `https://<your-hosted-url>` *(update with your live Vercel / Netlify / GitHub Pages URL before submitting)*
+- **Hosted Website:** `https://johovit.github.io/sprouts_and_lands/` **
 
 ## Official Game Details
 - **Game Title:** Sprouts and Lands
@@ -30,16 +30,3 @@ A cozy, whimsical pixel-art promotional website for the indie adventure game **S
 - **HTML5** (semantic, accessible structure)
 - **CSS3** (custom pixel-art & wooden parchment theme using official `COLOR_PALETTE.png` tokens, `@font-face` for `Minecraft` and `DM Serif Text`, responsive desktop & mobile layouts)
 - **Vanilla JavaScript (ES6+)** (100% frontend-only, zero backend/database, `localStorage` persistence)
-
-## Running Locally
-Because this is a pure frontend static site, you can run it with any static web server:
-
-```bash
-# Option 1: Using Node.js (npx serve)
-npx serve .
-
-# Option 2: Using Python
-python -m http.server 8080
-```
-
-Then open `http://localhost:8080` (or the port shown in your terminal) in Google Chrome.

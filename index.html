@@ -11,11 +11,11 @@
   <link rel="preload" href="assets/fonts/DMSerifText-Regular.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
-<body>
+<body id="top">
   <a class="skip-link" href="#main-content">Skip to content</a>
 
   <!-- Top Navigation -->
-  <header class="site-header" id="top">
+  <header class="site-header">
     <nav class="nav-container" aria-label="Primary Navigation">
       <a href="#hero" class="nav-brand" id="navLogoBrand" title="Sprouts and Lands (Click 5x for a secret!)">
         <img src="assets/branding/game-logo.png" alt="Sprouts and Lands Official Logo" class="nav-logo" width="40" height="36" />
@@ -485,16 +485,23 @@
           <div class="arcade-pane" id="game-memory" role="tabpanel" hidden>
             <div class="arcade-hud">
               <div class="arcade-info">
-                <strong>Companion Match:</strong> Flip cards to match all 6 pixel pairs in minimum moves!
+                <strong>Companion Match:</strong> Flip cards to match all 6 pixel pairs! (+100/pair)
               </div>
               <div class="arcade-stats">
+                <span class="stat-pill">Score: <strong id="memoryScore">0</strong></span>
                 <span class="stat-pill">Moves: <strong id="memoryMoves">0</strong></span>
                 <span class="stat-pill">Pairs: <strong id="memoryPairs">0/6</strong></span>
                 <span class="stat-pill">Best: <strong id="memoryBest">--</strong></span>
                 <button type="button" class="btn btn-sm btn-gold" id="memoryRestartBtn">Shuffle / Restart</button>
               </div>
             </div>
-            <div class="memory-grid" id="memoryGrid" aria-label="Companion Memory Match card grid"></div>
+            <div class="memory-board-wrap">
+              <div class="memory-grid" id="memoryGrid" aria-label="Companion Memory Match card grid"></div>
+              <div class="memory-complete-banner" id="memoryCompleteBanner" hidden aria-live="polite">
+                <p id="memoryCompleteMsg">All 6 pairs matched!</p>
+                <button type="button" class="btn btn-sm btn-gold" id="memoryPlayAgainBtn">Play Again</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -774,7 +781,7 @@
     <div class="footer-bottom">
       <div class="container footer-bottom-inner">
         <p>&copy; 2026–2027 Mosslight Studio. <em>Sprouts and Lands</em>.</p>
-        <a href="#top" class="back-to-top">Back to Top &uarr;</a>
+        <a href="#top" class="back-to-top" id="backToTopBtn" aria-label="Scroll back to top of page">Back to Top &uarr;</a>
       </div>
     </div>
   </footer>

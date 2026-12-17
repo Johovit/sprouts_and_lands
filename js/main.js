@@ -83,10 +83,25 @@
   /* ------------------------------------------------------------------------
      1. Navigation & Subtle Scroll Reveal
      ------------------------------------------------------------------------ */
+  function scrollToTopSmooth(e) {
+    if (e) e.preventDefault();
+    const menu = $('#navMenu');
+    const toggle = $('#navToggle');
+    if (menu) menu.classList.remove('is-open');
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
+
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, left: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+  }
+
   function initNavigation() {
     const toggle = $('#navToggle');
     const menu = $('#navMenu');
     const links = $$('.nav-link');
+
+    $$('.back-to-top, a[href="#top"]').forEach((el) => {
+      el.addEventListener('click', scrollToTopSmooth);
+    });
 
     if (toggle && menu) {
       toggle.addEventListener('click', () => {
@@ -965,10 +980,14 @@
     /* --- Mini-Game 3: Companion Memory Match (4x3 Card Flip) --- */
     (() => {
       const grid = $('#memoryGrid');
+      const scoreEl = $('#memoryScore');
       const movesEl = $('#memoryMoves');
       const pairsEl = $('#memoryPairs');
       const bestEl = $('#memoryBest');
       const restartBtn = $('#memoryRestartBtn');
+      const completeBanner = $('#memoryCompleteBanner');
+      const completeMsg = $('#memoryCompleteMsg');
+      const playAgainBtn = $('#memoryPlayAgainBtn');
       if (!grid) return;
 
       const BEST_KEY = 'sprouts_memory_best_v1';
@@ -981,13 +1000,15 @@
         { key: 'bat', label: 'Bat', src: 'assets/characters/bat-front.png' },
         { key: 'honey', label: 'Honey', src: 'assets/characters/honey-front.png' },
         { key: 'twinkle', label: 'Twinkle', src: 'assets/characters/twinkle-front.png' },
-        { key: 'rainbow', label: 'Rainbow Sprout', src: 'assets/icons/rainbow-sprout.png' }
+        { key: 'rainbow', label: 'Rainbow', src: 'assets/icons/rainbow-sprout.png' }
       ];
 
       let flipped = [];
       let matched = 0;
       let moves = 0;
+      let score = 0;
       let locked = false;
+      let mismatchTimer = null;
 
       function shuffle(arr) {
         for (let i = arr.length - 1; i > 0; i -= 1) {
@@ -998,22 +1019,28 @@
       }
 
       function setupBoard() {
+        clearTimeout(mismatchTimer);
+        mismatchTimer = null;
         flipped = [];
         matched = 0;
         moves = 0;
+        score = 0;
         locked = false;
+        if (scoreEl) scoreEl.textContent = '0';
         movesEl.textContent = '0';
         pairsEl.textContent = '0/6';
+        if (completeBanner) completeBanner.hidden = true;
 
         const cards = shuffle([...deckItems, ...deckItems]);
         grid.innerHTML = cards
           .map(
             (card, i) => `
-            <button type="button" class="memory-card" data-key="${card.key}" data-idx="${i}" aria-label="Hidden companion card">
+            <button type="button" class="memory-card" data-key="${card.key}" data-label="${card.label}" data-idx="${i}" aria-pressed="false" aria-label="Hidden card ${i + 1}">
               <span class="memory-card-inner">
                 <span class="memory-face memory-front">?</span>
                 <span class="memory-face memory-back">
                   <img src="${card.src}" alt="${card.label}" class="memory-card-img" />
+                  <span class="memory-card-name">${card.label}</span>
                 </span>
               </span>
             </button>
@@ -1029,6 +1056,8 @@
       function handleFlip(btn) {
         if (locked || btn.classList.contains('is-flipped') || btn.classList.contains('is-matched')) return;
         btn.classList.add('is-flipped');
+        btn.setAttribute('aria-pressed', 'true');
+        btn.setAttribute('aria-label', `${btn.dataset.label} revealed`);
         flipped.push(btn);
 
         if (flipped.length === 2) {
@@ -1038,31 +1067,50 @@
           if (a.dataset.key === b.dataset.key) {
             a.classList.add('is-matched');
             b.classList.add('is-matched');
+            a.setAttribute('aria-label', `${a.dataset.label} matched`);
+            b.setAttribute('aria-label', `${b.dataset.label} matched`);
             flipped = [];
             matched += 1;
+            score += 100;
+            if (scoreEl) scoreEl.textContent = String(score);
             pairsEl.textContent = `${matched}/6`;
+
             if (matched === 6) {
+              const efficiencyBonus = Math.max(0, (14 - moves) * 20);
+              score += efficiencyBonus;
+              if (scoreEl) scoreEl.textContent = String(score);
               addSpores(20);
               if (!bestMoves || moves < bestMoves) {
                 bestMoves = moves;
                 localStorage.setItem(BEST_KEY, String(bestMoves));
                 bestEl.textContent = `${bestMoves}m`;
               }
+              if (completeMsg) {
+                completeMsg.textContent = `All 6 pairs matched! Score: ${score} in ${moves} moves (+20 Spores)`;
+              }
+              if (completeBanner) completeBanner.hidden = false;
               showToast(`All 6 pairs matched in ${moves} moves! +20 Spores!`);
             }
           } else {
             locked = true;
-            setTimeout(() => {
+            score = Math.max(0, score - 10);
+            if (scoreEl) scoreEl.textContent = String(score);
+            mismatchTimer = setTimeout(() => {
               a.classList.remove('is-flipped');
               b.classList.remove('is-flipped');
+              a.setAttribute('aria-pressed', 'false');
+              b.setAttribute('aria-pressed', 'false');
+              a.setAttribute('aria-label', `Hidden card ${Number(a.dataset.idx) + 1}`);
+              b.setAttribute('aria-label', `Hidden card ${Number(b.dataset.idx) + 1}`);
               flipped = [];
               locked = false;
-            }, 620);
+            }, 650);
           }
         }
       }
 
       restartBtn?.addEventListener('click', setupBoard);
+      playAgainBtn?.addEventListener('click', setupBoard);
       setupBoard();
     })();
   }
