@@ -3,7 +3,7 @@
 A cozy, whimsical pixel-art promotional website for the indie adventure game **Sprouts and Lands** by **Mosslight Studio**.
 
 ## Live Website
-- **Hosted Website:** `https://johovit.github.io/sprouts_and_lands/` **
+- **Hosted Website:** `https://johovit.github.io/sprouts_and_lands/`
 
 ## Official Game Details
 - **Game Title:** Sprouts and Lands
