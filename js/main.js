@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SPROUTS AND LANDS — Interactive Website Logic (Frontend Only)
+   SPROUTS AND LANDS — Enhanced Interactive Logic & Playable Mini-Games
    ========================================================================== */
 
 (() => {
@@ -7,6 +7,8 @@
 
   const DATA = window.SPROUTS_DATA;
   const STORAGE_KEY = 'sprouts_and_lands_bookings_v1';
+  const SPORE_KEY = 'sprouts_cozy_spores_v1';
+  const WISH_KEY = 'sprouts_launch_wishes_v1';
   const RELEASE_ISO = '2027-02-24T15:30:00+05:30';
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -21,11 +23,65 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       el.hidden = true;
-    }, 3200);
+    }, 3000);
   }
 
   /* ------------------------------------------------------------------------
-     1. Navigation & Mobile Menu
+     Shared Spore Wallet & Easter Eggs
+     ------------------------------------------------------------------------ */
+  let totalSpores = Number(localStorage.getItem(SPORE_KEY) || 0) || 0;
+
+  function addSpores(amount) {
+    totalSpores = Math.max(0, totalSpores + amount);
+    localStorage.setItem(SPORE_KEY, String(totalSpores));
+    syncSporeDisplays();
+  }
+
+  function syncSporeDisplays() {
+    const globalEl = $('#globalSporeCount');
+    const gardenEl = $('#sporeCount');
+    if (globalEl) globalEl.textContent = String(totalSpores);
+    if (gardenEl) gardenEl.textContent = String(totalSpores);
+  }
+
+  function initEasterEggs() {
+    let logoClicks = 0;
+    let secretClaimed = false;
+
+    const triggerLogoSecret = () => {
+      logoClicks += 1;
+      if (logoClicks >= 5 && !secretClaimed) {
+        secretClaimed = true;
+        addSpores(25);
+        showToast('Secret Unlocked! Mosslight Blessing: +25 Spores!');
+      } else if (logoClicks >= 2 && logoClicks < 5 && !secretClaimed) {
+        showToast(`Keep tapping the logo... (${5 - logoClicks} left)`);
+      }
+    };
+
+    $('#navLogoBrand')?.addEventListener('click', triggerLogoSecret);
+    $('#heroLogoImg')?.addEventListener('click', triggerLogoSecret);
+
+    const wishBtn = $('#wishStarBtn');
+    const wishCountEl = $('#wishCount');
+    let wishes = Number(localStorage.getItem(WISH_KEY) || 0) || 0;
+    if (wishCountEl) wishCountEl.textContent = String(wishes);
+
+    wishBtn?.addEventListener('click', () => {
+      wishes += 1;
+      localStorage.setItem(WISH_KEY, String(wishes));
+      if (wishCountEl) wishCountEl.textContent = String(wishes);
+      if (wishes % 5 === 0) {
+        addSpores(5);
+        showToast(`Wish #${wishes} sent! +5 Star Spores!`);
+      } else {
+        showToast(`Launch wish #${wishes} sent to the meadows!`);
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     1. Navigation & Subtle Scroll Reveal
      ------------------------------------------------------------------------ */
   function initNavigation() {
     const toggle = $('#navToggle');
@@ -53,12 +109,11 @@
       });
     }
 
-    const sections = ['about', 'characters', 'features', 'environments', 'gallery', 'prebook', 'release']
-      .map((id) => document.getElementById(id))
-      .filter(Boolean);
+    const sectionIds = ['about', 'characters', 'features', 'arcade', 'environments', 'gallery', 'prebook', 'release'];
+    const sections = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
 
     if ('IntersectionObserver' in window && sections.length) {
-      const observer = new IntersectionObserver(
+      const navObs = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
             if (!entry.isIntersecting) return;
@@ -68,14 +123,30 @@
             });
           });
         },
-        { rootMargin: '-35% 0px -55% 0px' }
+        { rootMargin: '-32% 0px -56% 0px' }
       );
-      sections.forEach((sec) => observer.observe(sec));
+      sections.forEach((sec) => navObs.observe(sec));
+
+      const revealSections = $$('.reveal-section');
+      revealSections.forEach((sec) => sec.classList.add('is-pending-reveal'));
+      const revealObs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.remove('is-pending-reveal');
+              entry.target.classList.add('is-revealed');
+              revealObs.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.05 }
+      );
+      revealSections.forEach((sec) => revealObs.observe(sec));
     }
   }
 
   /* ------------------------------------------------------------------------
-     2. Hero Scene Switcher & Ambient Fireflies
+     2. Hero Scene Switcher & Fireflies
      ------------------------------------------------------------------------ */
   let setHeroSceneExternal = null;
 
@@ -99,8 +170,7 @@
 
     pills.forEach((btn) => {
       btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.scene || 0);
-        setScene(idx);
+        setScene(Number(btn.dataset.scene || 0));
         clearInterval(autoTimer);
       });
     });
@@ -110,20 +180,20 @@
     }, 6500);
 
     if (fireflyLayer) {
-      for (let i = 0; i < 16; i += 1) {
+      for (let i = 0; i < 12; i += 1) {
         const dot = document.createElement('span');
         dot.className = 'firefly';
-        dot.style.left = `${(i * 6.3 + 4) % 96}%`;
-        dot.style.top = `${22 + ((i * 17) % 68)}%`;
-        dot.style.animationDuration = `${4.2 + (i % 5) * 0.9}s`;
-        dot.style.animationDelay = `${(i % 6) * 0.7}s`;
+        dot.style.left = `${(i * 8.1 + 5) % 94}%`;
+        dot.style.top = `${20 + ((i * 19) % 66)}%`;
+        dot.style.animationDuration = `${4 + (i % 4) * 0.9}s`;
+        dot.style.animationDelay = `${(i % 5) * 0.7}s`;
         fireflyLayer.appendChild(dot);
       }
     }
   }
 
   /* ------------------------------------------------------------------------
-     3. Promo Art Strip + Interactive Mini-Garden
+     3. About Section: Promo Drawer + Mini-Garden
      ------------------------------------------------------------------------ */
   function initAboutSection(openLightbox) {
     const promoGrid = $('#promoGrid');
@@ -132,7 +202,7 @@
         .map(
           (frame, idx) => `
           <article class="promo-thumb-card">
-            <button type="button" class="promo-thumb-img-btn" data-promo-idx="${idx}" aria-label="View ${frame.title} in lightbox">
+            <button type="button" class="promo-thumb-img-btn" data-promo-idx="${idx}" aria-label="View ${frame.title}">
               <img src="${frame.src}" alt="${frame.title}" class="promo-thumb-img" loading="lazy" />
             </button>
             <div class="promo-thumb-footer">
@@ -145,35 +215,30 @@
         .join('');
 
       $$('[data-promo-idx]', promoGrid).forEach((btn) => {
-        btn.addEventListener('click', () => {
-          openLightbox(DATA.promoFrames, Number(btn.dataset.promoIdx));
-        });
+        btn.addEventListener('click', () => openLightbox(DATA.promoFrames, Number(btn.dataset.promoIdx)));
       });
 
       $$('[data-hero-idx]', promoGrid).forEach((btn) => {
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.heroIdx);
           if (setHeroSceneExternal) setHeroSceneExternal(idx);
-          showToast(`Hero scene updated to "${DATA.promoFrames[idx].title}"!`);
+          showToast(`Hero scene set to "${DATA.promoFrames[idx].title}"!`);
           document.getElementById('hero')?.scrollIntoView({ behavior: 'smooth' });
         });
       });
     }
 
-    // Interactive Mini-Garden Widget
     const btnPlant = $('#btnPlant');
     const btnWater = $('#btnWater');
     const btnHarvest = $('#btnHarvest');
     const waterDropsEl = $('#waterDrops');
-    const sporeCountEl = $('#sporeCount');
     const gardenVisual = $('#gardenVisual');
     const gardenStageImg = $('#gardenStageImg');
     const gardenProgressFill = $('#gardenProgressFill');
     const gardenStageLabel = $('#gardenStageLabel');
     const gardenStatus = $('#gardenStatus');
 
-    let stage = 0; // 0: empty, 1: planted, 2: watered once, 3: bloomed!
-    let spores = 0;
+    let stage = 0;
 
     function popVisual() {
       if (!gardenVisual) return;
@@ -189,7 +254,7 @@
         gardenStageImg.alt = 'Seed pouch ready to plant';
         gardenProgressFill.style.width = '0%';
         gardenStageLabel.textContent = 'Stage 0/3: Empty Plot';
-        gardenStatus.innerHTML = 'Tap <strong>Plant Seed</strong> to begin your cozy sprout!';
+        gardenStatus.innerHTML = 'Tap <strong>Plant</strong> to start!';
         waterDropsEl.textContent = '0';
         btnPlant.disabled = false;
         btnWater.disabled = true;
@@ -198,8 +263,8 @@
         gardenStageImg.src = 'assets/icons/sun-seed.png';
         gardenStageImg.alt = 'Planted Sun Sprout seed';
         gardenProgressFill.style.width = '34%';
-        gardenStageLabel.textContent = 'Stage 1/3: Seed Planted';
-        gardenStatus.innerHTML = 'Great! Now tap <strong>Water</strong> to help it sprout.';
+        gardenStageLabel.textContent = 'Stage 1/3: Planted';
+        gardenStatus.innerHTML = 'Now tap <strong>Water</strong> twice!';
         waterDropsEl.textContent = '0';
         btnPlant.disabled = true;
         btnWater.disabled = false;
@@ -208,8 +273,8 @@
         gardenStageImg.src = 'assets/icons/sprout.png';
         gardenStageImg.alt = 'Growing green sprout';
         gardenProgressFill.style.width = '68%';
-        gardenStageLabel.textContent = 'Stage 2/3: Tiny Seedling';
-        gardenStatus.innerHTML = 'It sprouted! Water <strong>one more time</strong> to blossom.';
+        gardenStageLabel.textContent = 'Stage 2/3: Seedling';
+        gardenStatus.innerHTML = 'One more drop to blossom!';
         waterDropsEl.textContent = '1';
         btnPlant.disabled = true;
         btnWater.disabled = false;
@@ -219,13 +284,13 @@
         gardenStageImg.alt = 'Full glowing Rainbow Sprout';
         gardenProgressFill.style.width = '100%';
         gardenStageLabel.textContent = 'Stage 3/3: Radiant Blossom!';
-        gardenStatus.innerHTML = 'Hooray! Harvest your radiant sprout for <strong>+10 Spores</strong>!';
+        gardenStatus.innerHTML = 'Tap <strong>Harvest</strong> for +10 Spores!';
         waterDropsEl.textContent = '2';
         btnPlant.disabled = true;
         btnWater.disabled = true;
         btnHarvest.disabled = false;
       }
-      sporeCountEl.textContent = String(spores);
+      syncSporeDisplays();
     }
 
     btnPlant?.addEventListener('click', () => {
@@ -244,7 +309,7 @@
 
     btnHarvest?.addEventListener('click', () => {
       if (stage === 3) {
-        spores += 10;
+        addSpores(10);
         stage = 0;
         popVisual();
         renderGarden();
@@ -256,7 +321,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. Interactive Character Showcase (Mandatory Interaction + Animations)
+     4. Interactive Character Showcase
      ------------------------------------------------------------------------ */
   function initCharacterShowcase() {
     const selectorEl = $('#charSelector');
@@ -296,13 +361,7 @@
       if (!sparkleBurst) return;
       sparkleBurst.innerHTML = '';
       const glyphs = ['✦', '✿', '♥', '★'];
-      const vectors = [
-        [-42, -52],
-        [40, -56],
-        [-24, -70],
-        [28, -68]
-      ];
-      vectors.forEach(([bx, by], i) => {
+      [[-36, -44], [36, -48], [-20, -60], [24, -58]].forEach(([bx, by], i) => {
         const span = document.createElement('span');
         span.className = 'burst-particle';
         span.textContent = glyphs[i % glyphs.length];
@@ -318,13 +377,7 @@
       selectorEl.innerHTML = DATA.characters
         .map(
           (ch) => `
-          <button
-            type="button"
-            class="char-select-card ${ch.id === selectedId ? 'is-active' : ''}"
-            data-char-id="${ch.id}"
-            role="tab"
-            aria-selected="${ch.id === selectedId}"
-          >
+          <button type="button" class="char-select-card ${ch.id === selectedId ? 'is-active' : ''}" data-char-id="${ch.id}" role="tab" aria-selected="${ch.id === selectedId}">
             <img src="${ch.poses.front}" alt="${ch.name} (${ch.colorLabel})" class="char-card-sprite" />
             <span class="char-card-name">${ch.name}</span>
             <span class="char-card-color" style="background:${ch.badgeBg}; border-color:${ch.badgeBorder};">${ch.colorLabel}</span>
@@ -354,12 +407,11 @@
       descEl.textContent = ch.description;
       traitsEl.innerHTML = ch.traits.map((t) => `<span class="trait-chip">${t}</span>`).join('');
 
-      const poseLabels = [
-        { key: 'front', label: 'Front View' },
-        { key: 'side', label: 'Side View' },
-        { key: 'walk', label: 'Walking View' }
-      ];
-      poseStripGrid.innerHTML = poseLabels
+      poseStripGrid.innerHTML = [
+        { key: 'front', label: 'Front' },
+        { key: 'side', label: 'Side' },
+        { key: 'walk', label: 'Walk' }
+      ]
         .map(
           (p) => `
           <button type="button" class="pose-thumb-btn ${activePose === p.key ? 'is-active' : ''}" data-pose-thumb="${p.key}">
@@ -371,9 +423,7 @@
         .join('');
 
       $$('.pose-thumb-btn', poseStripGrid).forEach((btn) => {
-        btn.addEventListener('click', () => {
-          setPose(btn.dataset.poseThumb);
-        });
+        btn.addEventListener('click', () => setPose(btn.dataset.poseThumb));
       });
     }
 
@@ -409,7 +459,7 @@
       walkBtnLabel.textContent = 'Pause Walk';
       actorEl.classList.add('is-walking');
       const ch = getActiveChar();
-      speechEl.textContent = `${ch.name} is patrolling the meadow! Click to cheer!`;
+      speechEl.textContent = `${ch.name} is patrolling! Click to cheer!`;
 
       clearInterval(walkInterval);
       walkInterval = setInterval(() => {
@@ -449,7 +499,7 @@
         paradeTrack.hidden = false;
         paradeBtn.setAttribute('aria-pressed', 'true');
         paradeBtn.textContent = 'Single View';
-        speechEl.textContent = 'All 5 companions are marching through the lands together!';
+        speechEl.textContent = 'All 5 companions marching together!';
         paradeTrack.innerHTML = DATA.characters
           .map(
             (ch) => `
@@ -480,15 +530,8 @@
       }
     }
 
-    poseBtns.forEach((btn) => {
-      btn.addEventListener('click', () => setPose(btn.dataset.pose));
-    });
-
-    walkBtn?.addEventListener('click', () => {
-      if (isWalking) stopWalking();
-      else startWalking();
-    });
-
+    poseBtns.forEach((btn) => btn.addEventListener('click', () => setPose(btn.dataset.pose)));
+    walkBtn?.addEventListener('click', () => (isWalking ? stopWalking() : startWalking()));
     paradeBtn?.addEventListener('click', () => toggleParade());
 
     actorEl?.addEventListener('click', hopAndSpeak);
@@ -511,7 +554,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     5. Craft Showcase & Toolbelt Icons
+     5. Toolbelt & UI Craft (Color Palette Removed)
      ------------------------------------------------------------------------ */
   function initCraftShowcase(openLightbox) {
     const toolbeltGrid = $('#toolbeltGrid');
@@ -564,16 +607,468 @@
 
     $$('.open-asset-lightbox').forEach((btn) => {
       btn.addEventListener('click', () => {
-        openLightbox(
-          [{ src: btn.dataset.src, title: btn.dataset.title, desc: 'Official Sprouts and Lands visual craft asset.' }],
-          0
-        );
+        openLightbox([{ src: btn.dataset.src, title: btn.dataset.title, desc: 'Official UI Craft Asset.' }], 0);
       });
     });
   }
 
   /* ------------------------------------------------------------------------
-     6. Environments Explorer
+     6. Meadow Arcade — 3 Playable Mini-Games
+     ------------------------------------------------------------------------ */
+  function initArcade() {
+    const arcadeTabs = $$('.arcade-tab');
+    const arcadePanes = $$('.arcade-pane');
+    let activeGame = 'hopper';
+
+    let pauseHopper = () => {};
+    let stopCatcher = () => {};
+
+    arcadeTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.game;
+        activeGame = target;
+        arcadeTabs.forEach((t) => {
+          const active = t.dataset.game === target;
+          t.classList.toggle('is-active', active);
+          t.classList.toggle('btn-gold', active);
+          t.classList.toggle('btn-parchment', !active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        arcadePanes.forEach((p) => {
+          const match = p.id === `game-${target}`;
+          p.hidden = !match;
+          p.classList.toggle('is-active', match);
+        });
+        if (target !== 'hopper') pauseHopper();
+        if (target !== 'catcher') stopCatcher(true);
+      });
+    });
+
+    /* --- Mini-Game 1: Meadow Hopper (HTML5 Canvas) --- */
+    (() => {
+      const canvas = $('#hopperCanvas');
+      const overlay = $('#hopperOverlay');
+      const overlayMsg = $('#hopperOverlayMsg');
+      const overlayBtn = $('#hopperOverlayBtn');
+      const startBtn = $('#hopperStartBtn');
+      const scoreEl = $('#hopperScore');
+      const bestEl = $('#hopperBest');
+      if (!canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      const BEST_KEY = 'sprouts_hopper_best_v1';
+      let best = Number(localStorage.getItem(BEST_KEY) || 0) || 0;
+      bestEl.textContent = String(best);
+
+      const lilyImg = new Image();
+      lilyImg.src = 'assets/characters/lily-walk.png';
+      const sproutImg = new Image();
+      sproutImg.src = 'assets/icons/sprout.png';
+
+      const groundY = 176;
+      let running = false;
+      let rafId = null;
+      let score = 0;
+      let speed = 4.2;
+      let frame = 0;
+
+      const player = { x: 74, y: groundY - 52, w: 46, h: 52, vy: 0, jumps: 0 };
+      let obstacles = [];
+      let pickups = [];
+
+      function resetGame() {
+        score = 0;
+        speed = 4.2;
+        frame = 0;
+        player.y = groundY - player.h;
+        player.vy = 0;
+        player.jumps = 0;
+        obstacles = [];
+        pickups = [];
+        scoreEl.textContent = '0';
+      }
+
+      function jump() {
+        if (!running) return;
+        if (player.jumps < 2) {
+          player.vy = -10.4;
+          player.jumps += 1;
+        }
+      }
+
+      function endRun() {
+        running = false;
+        cancelAnimationFrame(rafId);
+        const earned = Math.floor(score / 15);
+        if (earned > 0) addSpores(earned);
+        if (score > best) {
+          best = score;
+          localStorage.setItem(BEST_KEY, String(best));
+          bestEl.textContent = String(best);
+        }
+        overlayMsg.textContent = `Run Complete! Score: ${score}${earned > 0 ? ` (+${earned} Spores)` : ''}`;
+        overlayBtn.textContent = 'Play Again';
+        overlay.hidden = false;
+      }
+
+      pauseHopper = () => {
+        if (running) {
+          running = false;
+          cancelAnimationFrame(rafId);
+          overlayMsg.textContent = 'Paused — Resume Meadow Hopper!';
+          overlayBtn.textContent = 'Play Again';
+          overlay.hidden = false;
+        }
+      };
+
+      function startRun() {
+        resetGame();
+        running = true;
+        overlay.hidden = true;
+        loop();
+      }
+
+      function loop() {
+        if (!running) return;
+        frame += 1;
+        speed = Math.min(8.2, 4.2 + score * 0.006);
+
+        // Physics
+        player.vy += 0.54;
+        player.y += player.vy;
+        if (player.y >= groundY - player.h) {
+          player.y = groundY - player.h;
+          player.vy = 0;
+          player.jumps = 0;
+        }
+
+        if (frame % 75 === 0) {
+          obstacles.push({ x: canvas.width + 20, w: 28, h: 28 });
+        }
+        if (frame % 54 === 24) {
+          pickups.push({ x: canvas.width + 20, y: groundY - (48 + (frame % 58)), size: 28 });
+        }
+
+        // Update & collide
+        obstacles.forEach((ob) => { ob.x -= speed; });
+        obstacles = obstacles.filter((ob) => ob.x + ob.w > -20);
+
+        pickups.forEach((pk) => { pk.x -= speed; });
+        pickups = pickups.filter((pk) => {
+          const hit =
+            player.x + 8 < pk.x + pk.size &&
+            player.x + player.w - 8 > pk.x &&
+            player.y + 6 < pk.y + pk.size &&
+            player.y + player.h > pk.y;
+          if (hit) {
+            score += 15;
+            return false;
+          }
+          return pk.x + pk.size > -20;
+        });
+
+        for (const ob of obstacles) {
+          const hit =
+            player.x + 12 < ob.x + ob.w - 4 &&
+            player.x + player.w - 12 > ob.x + 4 &&
+            player.y + player.h - 6 > groundY - ob.h + 4;
+          if (hit) {
+            draw();
+            endRun();
+            return;
+          }
+        }
+
+        if (frame % 6 === 0) {
+          score += 1;
+          scoreEl.textContent = String(score);
+        }
+
+        draw();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Soft clouds
+        ctx.fillStyle = 'rgba(255,255,255,0.72)';
+        const cloudOffset = (frame * 0.7) % (canvas.width + 120);
+        ctx.fillRect(canvas.width - cloudOffset, 30, 66, 18);
+        ctx.fillRect(canvas.width - ((cloudOffset + 320) % (canvas.width + 120)), 54, 50, 14);
+
+        // Grass ground
+        ctx.fillStyle = '#78A158';
+        ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+        ctx.fillStyle = '#566560';
+        ctx.fillRect(0, groundY, canvas.width, 4);
+
+        // Pickups (sprouts)
+        pickups.forEach((pk) => {
+          if (sproutImg.complete) ctx.drawImage(sproutImg, pk.x, pk.y, pk.size, pk.size);
+          else {
+            ctx.fillStyle = '#A4C263';
+            ctx.fillRect(pk.x, pk.y, pk.size, pk.size);
+          }
+        });
+
+        // Obstacles (pixel boulders)
+        obstacles.forEach((ob) => {
+          ctx.fillStyle = '#645552';
+          ctx.fillRect(ob.x, groundY - ob.h, ob.w, ob.h);
+          ctx.fillStyle = '#8C7369';
+          ctx.fillRect(ob.x + 4, groundY - ob.h + 4, ob.w - 8, ob.h - 10);
+        });
+
+        // Player (Lily)
+        if (lilyImg.complete) {
+          ctx.drawImage(lilyImg, player.x, player.y, player.w, player.h);
+        } else {
+          ctx.fillStyle = '#D99A9A';
+          ctx.fillRect(player.x, player.y, player.w, player.h);
+        }
+      }
+
+      draw();
+      startBtn?.addEventListener('click', startRun);
+      overlayBtn?.addEventListener('click', startRun);
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (running) jump();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (activeGame !== 'hopper' || !running) return;
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        if (e.code === 'Space' || e.code === 'ArrowUp') {
+          e.preventDefault();
+          jump();
+        }
+      });
+    })();
+
+    /* --- Mini-Game 2: Spore Catcher (20s Reflex Arena) --- */
+    (() => {
+      const arena = $('#catcherArena');
+      const idle = $('#catcherIdle');
+      const idleMsg = $('#catcherIdleMsg');
+      const playBtn = $('#catcherPlayBtn');
+      const startBtn = $('#catcherStartBtn');
+      const scoreEl = $('#catcherScore');
+      const timeEl = $('#catcherTime');
+      const bestEl = $('#catcherBest');
+      if (!arena) return;
+
+      const BEST_KEY = 'sprouts_catcher_best_v1';
+      let best = Number(localStorage.getItem(BEST_KEY) || 0) || 0;
+      bestEl.textContent = String(best);
+
+      let score = 0;
+      let timeLeft = 20;
+      let active = false;
+      let tickTimer = null;
+      let spawnTimer = null;
+
+      function clearTargets() {
+        $$('.catcher-target', arena).forEach((el) => el.remove());
+      }
+
+      stopCatcher = (silent = false) => {
+        if (!active) return;
+        active = false;
+        clearInterval(tickTimer);
+        clearInterval(spawnTimer);
+        clearTargets();
+        if (!silent) {
+          const earned = Math.max(0, Math.floor(score / 10));
+          if (earned > 0) addSpores(earned);
+          if (score > best) {
+            best = score;
+            localStorage.setItem(BEST_KEY, String(best));
+            bestEl.textContent = String(best);
+          }
+          idleMsg.textContent = `Time's Up! Final Score: ${score}${earned > 0 ? ` (+${earned} Spores)` : ''}`;
+          playBtn.textContent = 'Play Again';
+        }
+        idle.hidden = false;
+      };
+
+      function spawnTarget() {
+        if (!active) return;
+        const rect = arena.getBoundingClientRect();
+        const maxX = Math.max(40, rect.width - 64);
+        const maxY = Math.max(40, rect.height - 64);
+
+        const roll = Math.random();
+        const isRock = roll < 0.22;
+        const isSun = !isRock && roll < 0.42;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `catcher-target${isRock ? ' is-rock' : ''}`;
+        btn.style.left = `${8 + Math.random() * maxX}px`;
+        btn.style.top = `${8 + Math.random() * maxY}px`;
+        btn.setAttribute('aria-label', isRock ? 'Avoid stone' : isSun ? 'Sun Seed (+25)' : 'Star Spore (+10)');
+
+        if (isRock) {
+          btn.innerHTML = '<img src="assets/icons/log.png" alt="" class="catcher-img" />';
+        } else if (isSun) {
+          btn.innerHTML = '<img src="assets/icons/sun-seed.png" alt="" class="catcher-img" />';
+        } else {
+          btn.innerHTML = '<img src="assets/icons/spores.png" alt="" class="catcher-img" />';
+        }
+
+        btn.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          if (!active) return;
+          if (isRock) {
+            score = Math.max(0, score - 15);
+            showToast('Ouch! Watch out for logs (-15)');
+          } else {
+            score += isSun ? 25 : 10;
+          }
+          scoreEl.textContent = String(score);
+          btn.remove();
+        });
+
+        arena.appendChild(btn);
+        setTimeout(() => {
+          if (btn.parentNode) btn.remove();
+        }, 1450);
+      }
+
+      function startRound() {
+        clearInterval(tickTimer);
+        clearInterval(spawnTimer);
+        clearTargets();
+        score = 0;
+        timeLeft = 20;
+        active = true;
+        scoreEl.textContent = '0';
+        timeEl.textContent = '20s';
+        idle.hidden = true;
+
+        spawnTarget();
+        spawnTimer = setInterval(spawnTarget, 620);
+        tickTimer = setInterval(() => {
+          timeLeft -= 1;
+          timeEl.textContent = `${timeLeft}s`;
+          if (timeLeft <= 0) stopCatcher(false);
+        }, 1000);
+      }
+
+      startBtn?.addEventListener('click', startRound);
+      playBtn?.addEventListener('click', startRound);
+    })();
+
+    /* --- Mini-Game 3: Companion Memory Match (4x3 Card Flip) --- */
+    (() => {
+      const grid = $('#memoryGrid');
+      const movesEl = $('#memoryMoves');
+      const pairsEl = $('#memoryPairs');
+      const bestEl = $('#memoryBest');
+      const restartBtn = $('#memoryRestartBtn');
+      if (!grid) return;
+
+      const BEST_KEY = 'sprouts_memory_best_v1';
+      let bestMoves = Number(localStorage.getItem(BEST_KEY) || 0) || 0;
+      if (bestMoves) bestEl.textContent = `${bestMoves}m`;
+
+      const deckItems = [
+        { key: 'lily', label: 'Lily', src: 'assets/characters/lily-front.png' },
+        { key: 'bob', label: 'Bob', src: 'assets/characters/bob-front.png' },
+        { key: 'bat', label: 'Bat', src: 'assets/characters/bat-front.png' },
+        { key: 'honey', label: 'Honey', src: 'assets/characters/honey-front.png' },
+        { key: 'twinkle', label: 'Twinkle', src: 'assets/characters/twinkle-front.png' },
+        { key: 'rainbow', label: 'Rainbow Sprout', src: 'assets/icons/rainbow-sprout.png' }
+      ];
+
+      let flipped = [];
+      let matched = 0;
+      let moves = 0;
+      let locked = false;
+
+      function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function setupBoard() {
+        flipped = [];
+        matched = 0;
+        moves = 0;
+        locked = false;
+        movesEl.textContent = '0';
+        pairsEl.textContent = '0/6';
+
+        const cards = shuffle([...deckItems, ...deckItems]);
+        grid.innerHTML = cards
+          .map(
+            (card, i) => `
+            <button type="button" class="memory-card" data-key="${card.key}" data-idx="${i}" aria-label="Hidden companion card">
+              <span class="memory-card-inner">
+                <span class="memory-face memory-front">?</span>
+                <span class="memory-face memory-back">
+                  <img src="${card.src}" alt="${card.label}" class="memory-card-img" />
+                </span>
+              </span>
+            </button>
+          `
+          )
+          .join('');
+
+        $$('.memory-card', grid).forEach((btn) => {
+          btn.addEventListener('click', () => handleFlip(btn));
+        });
+      }
+
+      function handleFlip(btn) {
+        if (locked || btn.classList.contains('is-flipped') || btn.classList.contains('is-matched')) return;
+        btn.classList.add('is-flipped');
+        flipped.push(btn);
+
+        if (flipped.length === 2) {
+          moves += 1;
+          movesEl.textContent = String(moves);
+          const [a, b] = flipped;
+          if (a.dataset.key === b.dataset.key) {
+            a.classList.add('is-matched');
+            b.classList.add('is-matched');
+            flipped = [];
+            matched += 1;
+            pairsEl.textContent = `${matched}/6`;
+            if (matched === 6) {
+              addSpores(20);
+              if (!bestMoves || moves < bestMoves) {
+                bestMoves = moves;
+                localStorage.setItem(BEST_KEY, String(bestMoves));
+                bestEl.textContent = `${bestMoves}m`;
+              }
+              showToast(`All 6 pairs matched in ${moves} moves! +20 Spores!`);
+            }
+          } else {
+            locked = true;
+            setTimeout(() => {
+              a.classList.remove('is-flipped');
+              b.classList.remove('is-flipped');
+              flipped = [];
+              locked = false;
+            }, 620);
+          }
+        }
+      }
+
+      restartBtn?.addEventListener('click', setupBoard);
+      setupBoard();
+    })();
+  }
+
+  /* ------------------------------------------------------------------------
+     7. Environments Explorer
      ------------------------------------------------------------------------ */
   function initEnvironments(openLightbox) {
     const tabsEl = $('#envTabs');
@@ -641,7 +1136,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     7. Gameplay Gallery & Lightbox
+     8. Gameplay Gallery & Lightbox
      ------------------------------------------------------------------------ */
   function createLightbox() {
     const modal = $('#lightbox');
@@ -727,14 +1222,12 @@
       .join('');
 
     $$('[data-shot-idx]', grid).forEach((btn) => {
-      btn.addEventListener('click', () => {
-        openLightbox(DATA.gameplayShots, Number(btn.dataset.shotIdx));
-      });
+      btn.addEventListener('click', () => openLightbox(DATA.gameplayShots, Number(btn.dataset.shotIdx)));
     });
   }
 
   /* ------------------------------------------------------------------------
-     8. Pre-booking System (Validation + localStorage + ID Lookup)
+     9. Pre-booking System (Validation + localStorage + ID Retrieval)
      ------------------------------------------------------------------------ */
   function initPrebooking() {
     const tabRegister = $('#tabRegister');
@@ -865,7 +1358,7 @@
         emailInput.classList.add('is-invalid');
         valid = false;
       } else if (!emailRegex.test(email)) {
-        emailError.textContent = 'Please enter a valid email address (e.g., name@example.com).';
+        emailError.textContent = 'Please enter a valid email address.';
         emailInput.classList.add('is-invalid');
         valid = false;
       }
@@ -937,7 +1430,7 @@
       const query = (rawId || '').trim().toUpperCase();
 
       if (!query) {
-        lookupError.textContent = 'Please enter a Booking ID to search.';
+        lookupError.textContent = 'Please enter a Booking ID.';
         return;
       }
 
@@ -945,7 +1438,7 @@
       const match = bookings.find((b) => b.bookingId.toUpperCase() === query);
 
       if (!match) {
-        lookupError.textContent = `No booking found for "${query}" in this browser's local storage.`;
+        lookupError.textContent = `No booking found for "${query}" in this browser.`;
         return;
       }
 
@@ -968,7 +1461,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     9. Release Countdown & Store Preview Buttons
+     10. Release Countdown & Store Buttons
      ------------------------------------------------------------------------ */
   function initReleaseSection() {
     const daysEl = $('#cdDays');
@@ -995,8 +1488,7 @@
 
     $$('.store-preview-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const store = btn.dataset.store;
-        showToast(`${store} storefront opens on 24 Feb 2027 (Free)! Pre-book above to reserve.`);
+        showToast(`${btn.dataset.store} opens 24 Feb 2027 (Free)! Pre-book above.`);
         document.getElementById('prebook')?.scrollIntoView({ behavior: 'smooth' });
       });
     });
@@ -1004,21 +1496,24 @@
     $$('.social-placeholder').forEach((link) => {
       link.addEventListener('click', (e) => {
         e.preventDefault();
-        showToast(`${link.dataset.social} community channel coming ahead of launch!`);
+        showToast(`${link.dataset.social} channel opens ahead of launch!`);
       });
     });
   }
 
   /* ------------------------------------------------------------------------
-     Bootstrap All Modules
+     Bootstrap
      ------------------------------------------------------------------------ */
   document.addEventListener('DOMContentLoaded', () => {
+    syncSporeDisplays();
     const openLightbox = createLightbox();
     initNavigation();
+    initEasterEggs();
     initHero();
     initAboutSection(openLightbox);
     initCharacterShowcase();
     initCraftShowcase(openLightbox);
+    initArcade();
     initEnvironments(openLightbox);
     initGameplayGallery(openLightbox);
     initPrebooking();

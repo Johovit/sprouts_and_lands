@@ -19,7 +19,8 @@ A cozy, whimsical pixel-art promotional website for the indie adventure game **S
 - **Hero Showcase:** Full-bleed promotional artwork backdrop with 4-scene switcher, official logo, ambient fireflies, and primary CTAs.
 - **About & Mini-Garden:** Game overview, official metadata ledger, 4-frame promotional artwork strip, and an interactive seedling planting/watering mini-widget.
 - **Interactive Companion Showcase:** All five companions (**Lily**, **Bob**, **Bat**, **Honey**, and **Twinkle**) with Front, Side, and Walking sprite views, click-to-hop speech interactions, patrol walk animation, daylight/twilight toggle, and a 5-companion parade mode.
-- **Game Features & Visual Craft:** Core gameplay pillars plus an interactive toolbelt showcasing all 18 pixel icons, UI reference sheet, empty UI frames, and official color palette.
+- **Key Features & Pixel Craft:** Core gameplay pillars plus an interactive toolbelt showcasing all 18 pixel icons, UI reference sheet, and empty UI frames.
+- **Playable Meadow Arcade:** Three lightweight mini-games built directly into the site — **Meadow Hopper** (canvas runner), **Spore Catcher** (20s reflex catcher), and **Companion Match** (4×3 memory card flip), with mouse/touch/keyboard controls and `localStorage` best scores.
 - **Environments Explorer:** Interactive showcase for Whispering Meadows, Starlight Mushroom Grove, Windmill Terrace Farms, and Moonlit Willow Lake.
 - **Gameplay Gallery & Lightbox:** Mobile gameplay screenshots with full-screen lightbox preview, Prev/Next navigation, and keyboard controls (`Escape`, `ArrowLeft`, `ArrowRight`).
 - **Simulated Pre-booking System:** Frontend-only registration with full validation (name, email format, Steam/Epic platform), unique Booking ID (`SAL-2027-XXXX`) generation, `localStorage` persistence across reloads, confirmation pass, and Booking ID retrieval.
